@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="mb-0"><i class="bi bi-speedometer2"></i> Dashboard Geral</h2>
+  <form method="GET" class="d-flex gap-2 align-items-center">
+    <div>
+      <label class="form-label small text-muted mb-1">Início</label>
+      <input type="date" name="start" value="{{ start_date }}" class="form-control form-control-sm">
+    </div>
+    <div>
+      <label class="form-label small text-muted mb-1">Fim</label>
+      <input type="date" name="end" value="{{ end_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="form-check form-switch mt-3">
+      <input class="form-check-input" type="checkbox" name="include_rma" {% if include_rma %}checked{% endif %} id="includeRma">
+      <label class="form-check-label small" for="includeRma">Incluir RMA</label>
+    </div>
+    <button class="btn btn-stella btn-sm mt-3">Aplicar</button>
+  </form>
+</div>
+
+{% if no_sales_alerts or low_stock_alerts %}
+<div class="card alert-stella mb-4">
+  <div class="card-body">
+    <h6 class="card-title mb-3"><i class="bi bi-exclamation-triangle"></i> Alertas</h6>
+    {% if no_sales_alerts %}
+    <div class="mb-2">
+      <strong>Sem venda há 10+ dias:</strong>
+      {% for a in no_sales_alerts[:5] %}
+      <span class="badge bg-warning text-dark me-1">{{ a.name }} {{ a.model }} {{ a.capacity }}</span>
+      {% endfor %}
+      {% if no_sales_alerts|length > 5 %}<span class="text-muted">+{{ no_sales_alerts|length - 5 }}</span>{% endif %}
+    </div>
+    {% endif %}
+    {% if low_stock_alerts %}
+    <div>
+      <strong>Estoque mínimo atingido:</strong>
+      {% for a in low_stock_alerts[:5] %}
+      <span class="badge bg-danger me-1">{{ a.name }} ({{ a.current_stock }}/{{ a.min_stock }})</span>
+      {% endfor %}
+      {% if low_stock_alerts|length > 5 %}<span class="text-muted">+{{ low_stock_alerts|length - 5 }}</span>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="row mb-4">
+  <div class="col-xl-2 col-md-4 col-6 mb-3">
+    <div class="card kpi-card h-100"><div class="card-body">
+      <div class="kpi-label">Faturamento</div>
+      <div class="kpi-value">R$ {{ '%.2f'|format(metrics.faturamento) }}</div>
+    </div></div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6 mb-3">
+    <div class="card kpi-card h-100"><div class="card-body">
+      <div class="kpi-label">Lucro Líquido</div>
+      <div class="kpi-value">R$ {{ '%.2f'|format(metrics.lucro_liquido) }}</div>
+      <small class="text-success"><i class="bi bi-arrow-up"></i> {{ '%.1f'|format((metrics.lucro_liquido/metrics.faturamento)*100 if metrics.faturamento>0 else 0) }}%</small>
+    </div></div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6 mb-3">
+    <div class="card kpi-card h-100"><div class="card-body">
+      <div class="kpi-label">Margem Média</div>
+      <div class="kpi-value">{{ '%.1f'|format(metrics.margem_media) }}%</div>
+    </div></div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6 mb-3">
+    <div class="card kpi-card h-100"><div class="card-body">
+      <div class="kpi-label">Estoque (Custo)</div>
+      <div class="kpi-value">R$ {{ '%.2f'|format(metrics.estoque_compra) }}</div>
+    </div></div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6 mb-3">
+    <div class="card kpi-card h-100"><div class="card-body">
+      <div class="kpi-label">Nº de Vendas</div>
+      <div class="kpi-value">{{ metrics.numero_vendas }}</div>
+    </div></div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6 mb-3">
+    <div class="card kpi-card h-100"><div class="card-body">
+      <div class="kpi-label">Cidades</div>
+      <div class="kpi-value">{{ metrics.cidades_vendidas }}</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 mb-4">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Evolução de Vendas</h6>
+        <div class="btn-group btn-group-sm">
+          <button class="btn btn-secondary toggle-btn active" data-metric="revenue">Faturamento</button>
+          <button class="btn btn-secondary toggle-btn" data-metric="profit">Lucro</button>
+        </div>
+      </div>
+      <div class="card-body"><div class="chart-container"><canvas id="salesTrendChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4 mb-4">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Top Cidades</h6>
+        <div class="btn-group btn-group-sm">
+          <button class="btn btn-secondary toggle-btn active" data-metric="revenue">Faturamento</button>
+          <button class="btn btn-secondary toggle-btn" data-metric="profit">Lucro</button>
+        </div>
+      </div>
+      <div class="card-body"><div class="chart-container"><canvas id="citiesChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 mb-4">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Participação por Categoria</h6>
+        <div class="btn-group btn-group-sm">
+          <button class="btn btn-secondary toggle-btn active" data-metric="revenue">Faturamento</button>
+          <button class="btn btn-secondary toggle-btn" data-metric="profit">Lucro</button>
+        </div>
+      </div>
+      <div class="card-body"><div class="chart-container"><canvas id="categoriesChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6 mb-4">
+    <div class="card h-100">
+      <div class="card-header"><h6 class="mb-0">Top 10 Produtos</h6></div>
+      <div class="card-body"><div class="chart-container"><canvas id="productsChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const salesTrend = {{ sales_trend|safe }};
+const cityPerformance = {{ city_performance|safe }};
+const categoryPerformance = {{ category_performance|safe }};
+const topProducts = {{ top_products|safe }};
+
+let salesTrendChart, citiesChart, categoriesChart, productsChart;
+function initCharts(){
+  const a = document.getElementById('salesTrendChart').getContext('2d');
+  salesTrendChart = new Chart(a, {type:'line', data:{
+    labels: salesTrend.map(i=> new Date(i.date).toLocaleDateString()),
+    datasets:[{label:'Faturamento (R$)', data:salesTrend.map(i=> i.revenue), tension:0.4, fill:true}]
+  }});
+  const b = document.getElementById('citiesChart').getContext('2d');
+  citiesChart = new Chart(b, {type:'bar', data:{
+    labels: cityPerformance.map(i=> i.city),
+    datasets:[{label:'Faturamento (R$)', data: cityPerformance.map(i=> i.revenue)}]
+  }});
+  const c = document.getElementById('categoriesChart').getContext('2d');
+  categoriesChart = new Chart(c, {type:'doughnut', data:{
+    labels: categoryPerformance.map(i=> i.category),
+    datasets:[{data: categoryPerformance.map(i=> i.revenue)}]
+  }});
+  const d = document.getElementById('productsChart').getContext('2d');
+  productsChart = new Chart(d, {type:'bar', data:{
+    labels: topProducts.map(i=> i.sku || i.name),
+    datasets:[{label:'Quantidade', data: topProducts.map(i=> i.quantity)}]
+  }});
+}
+document.addEventListener('DOMContentLoaded', initCharts);
+
+document.querySelectorAll('.toggle-btn').forEach(btn=>{
+  btn.addEventListener('click', function(){
+    const parent = this.closest('.card');
+    parent.querySelectorAll('.toggle-btn').forEach(b=> b.classList.remove('active'));
+    this.classList.add('active');
+    const metric = this.dataset.metric;
+    const id = parent.querySelector('canvas').id;
+    if(id==='salesTrendChart'){
+      const label = metric==='revenue' ? 'Faturamento (R$)' : 'Lucro (R$)';
+      const data = salesTrend.map(i=> metric==='revenue'? i.revenue: i.profit);
+      salesTrendChart.data.datasets[0].label = label;
+      salesTrendChart.data.datasets[0].data = data;
+      salesTrendChart.update();
+    }else if(id==='citiesChart'){
+      const label = metric==='revenue' ? 'Faturamento (R$)' : 'Lucro (R$)';
+      const data = cityPerformance.map(i=> metric==='revenue'? i.revenue: i.profit);
+      citiesChart.data.datasets[0].label = label;
+      citiesChart.data.datasets[0].data = data;
+      citiesChart.update();
+    }else if(id==='categoriesChart'){
+      const data = categoryPerformance.map(i=> metric==='revenue'? i.revenue: i.profit);
+      categoriesChart.data.datasets[0].data = data;
+      categoriesChart.update();
+    }
+  });
+});
+</script>
+{% endblock %}

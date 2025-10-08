@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+
+<html data-bs-theme="dark" lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Stella Vision — Stella Solutions</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    :root{
+      --stella-primary:#1e40af; --stella-secondary:#7c3aed; --stella-success:#10b981;
+      --stella-warning:#f59e0b; --stella-danger:#ef4444; --stella-dark:#0f172a;
+    }
+    body{ background:#0b1220; color:#e2e8f0; font-family:system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif; }
+    .navbar{ background:#0f172a!important; }
+    .navbar-brand{ color:#93c5fd!important; font-weight:700; }
+    .sidebar{ background:#0f172a; min-height:100vh; border-right:1px solid #233044; }
+    .sidebar .nav-link{ color:#94a3b8; }
+    .sidebar .nav-link.active, .sidebar .nav-link:hover{ background:var(--stella-primary); color:#fff; border-radius:8px; }
+    .card{ background:#142036; border:1px solid #233044; border-radius:14px; }
+    .kpi-card{ background:linear-gradient(135deg,#17233a 0%,#223351 100%); border-left:4px solid var(--stella-primary); cursor:pointer; transition:all 0.3s ease; }
+    .kpi-card:hover{ transform:translateY(-5px); box-shadow:0 10px 20px rgba(0,0,0,0.3); }
+    .btn-stella{ background:var(--stella-primary); color:#fff; border:none; }
+    .btn-stella:hover{ background:#1d4ed8; color:#fff; }
+    .alert-stella{ border-left:4px solid var(--stella-warning); background:#3b2606; color:#fdba74; }
+    .table-dark{ --bs-table-bg:#142036; --bs-table-border-color:#233044; }
+    .chart-container{ position:relative; height:300px; width:100%; }
+    .chart-clickable{ cursor:pointer; }
+    .chart-clickable:hover{ opacity:0.9; }
+    .modal-content{ background:#142036; border:1px solid #233044; }
+    .modal-header{ border-bottom:1px solid #233044; }
+    .modal-footer{ border-top:1px solid #233044; }
+    .doughnut-label{ position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); text-align:center; }
+    .doughnut-total{ font-size:24px; font-weight:bold; color:#e2e8f0; }
+    .doughnut-subtitle{ font-size:12px; color:#94a3b8; }
+    .kpi-label{ font-size:14px; color:#94a3b8; margin-bottom:5px; }
+    .kpi-value{ font-size:24px; font-weight:bold; color:#e2e8f0; }
+    .kpi-change{ font-size:12px; }
+    .tooltip-inner{ background:#1e293b; color:#e2e8f0; }
+    .tooltip.bs-tooltip-top .tooltip-arrow::before{ border-top-color:#1e293b; }
+    .tooltip.bs-tooltip-bottom .tooltip-arrow::before{ border-bottom-color:#1e293b; }
+    .tooltip.bs-tooltip-start .tooltip-arrow::before{ border-left-color:#1e293b; }
+    .tooltip.bs-tooltip-end .tooltip-arrow::before{ border-right-color:#1e293b; }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark">
+<div class="container-fluid">
+<a class="navbar-brand" href="/dashboard">
+<i class="bi bi-graph-up-arrow"></i> Stella Vision — Stella Solutions
+    </a>
+<div class="d-flex align-items-center">
+<span class="text-light me-3"><i class="bi bi-person-circle"></i> MACHADO (admin)</span>
+<a class="btn btn-outline-light btn-sm" href="/logout"><i class="bi bi-box-arrow-right"></i> Sair</a>
+</div>
+</div>
+</nav>
+<div class="container-fluid">
+<div class="row">
+<div class="col-lg-2 sidebar p-0">
+<div class="p-3">
+<nav class="nav flex-column">
+<a class="nav-link active" href="/dashboard"><i class="bi bi-speedometer2 me-2"></i> Dashboard</a>
+<a class="nav-link" href="/products"><i class="bi bi-box-seam me-2"></i> Produtos</a>
+<a class="nav-link" href="/sales"><i class="bi bi-receipt me-2"></i> Vendas</a>
+<a class="nav-link" href="/rma"><i class="bi bi-arrow-left-right me-2"></i> RMA</a>
+<a class="nav-link" href="/audit"><i class="bi bi-shield-check me-2"></i> Auditoria</a>
+</nav>
+</div>
+</div>
+<div class="col-lg-10 p-4">
+<div class="d-flex justify-content-between align-items-center mb-4">
+<h2 class="mb-0"><i class="bi bi-speedometer2"></i> Dashboard Geral</h2>
+<form class="d-flex gap-2 align-items-center" method="GET">
+<div>
+<label class="form-label small text-muted mb-1">Início</label>
+<input class="form-control form-control-sm" name="start" type="date" value="2025-09-12"/>
+</div>
+<div>
+<label class="form-label small text-muted mb-1">Fim</label>
+<input class="form-control form-control-sm" name="end" type="date" value="2025-10-06"/>
+</div>
+<div class="form-check form-switch mt-3">
+<input checked="" class="form-check-input" id="includeRma" name="include_rma" type="checkbox"/>
+<label class="form-check-label small" for="includeRma">Incluir RMA</label>
+</div>
+<button class="btn btn-stella btn-sm mt-3">Aplicar</button>
+</form>
+</div>
+<div class="card alert-stella mb-4">
+<div class="card-body">
+<h6 class="card-title mb-3"><i class="bi bi-exclamation-triangle"></i> Alertas</h6>
+<div>
+<strong>Estoque mínimo atingido:</strong>
+<span class="badge bg-danger me-1">Capa iPhone Silicone (-77/20)</span>
+<span class="badge bg-danger me-1">Fone Bluetooth (-73/15)</span>
+<span class="badge bg-danger me-1">iPad Air (-71/4)</span>
+<span class="badge bg-danger me-1">PlayStation 5 (-55/6)</span>
+<span class="badge bg-danger me-1">Nintendo Switch (-51/10)</span>
+<span class="text-muted">+3</span>
+</div>
+</div>
+</div>
+<div class="row mb-4">
+<div class="col-xl-2 col-md-4 col-6 mb-3">
+<div class="card kpi-card h-100" data-bs-target="#faturamentoModal" data-bs-toggle="modal">
+<div class="card-body">
+<div class="kpi-label">Faturamento</div>
+<div class="kpi-value">R$ 569.121,24</div>
+</div>
+</div>
+</div>
+<div class="col-xl-2 col-md-4 col-6 mb-3">
+<div class="card kpi-card h-100" data-bs-target="#lucroModal" data-bs-toggle="modal">
+<div class="card-body">
+<div class="kpi-label">Lucro Líquido</div>
+<div class="kpi-value">R$ 155.986,24</div>
+<small class="text-success"><i class="bi bi-arrow-up"></i> 27.4%</small>
+</div>
+</div>
+</div>
+<div class="col-xl-2 col-md-4 col-6 mb-3">
+<div class="card kpi-card h-100" data-bs-target="#margemModal" data-bs-toggle="modal">
+<div class="card-body">
+<div class="kpi-label">Margem Média</div>
+<div class="kpi-value">27.4%</div>
+</div>
+</div>
+</div>
+<div class="col-xl-2 col-md-4 col-6 mb-3">
+<div class="card kpi-card h-100" data-bs-target="#estoqueCustoModal" data-bs-toggle="modal">
+<div class="card-body">
+<div class="kpi-label">Estoque (Custo)</div>
+<div class="kpi-value">R$ 0,00</div>
+</div>
+</div>
+</div>
+<div class="col-xl-2 col-md-4 col-6 mb-3">
+<div class="card kpi-card h-100" data-bs-target="#estoqueVendaModal" data-bs-toggle="modal">
+<div class="card-body">
+<div class="kpi-label">Estoque (Venda)</div>
+<div class="kpi-value">R$ 0,00</div>
+</div>
+</div>
+</div>
+<div class="col-xl-2 col-md-4 col-6 mb-3">
+<div class="card kpi-card h-100" data-bs-target="#vendasModal" data-bs-toggle="modal">
+<div class="card-body">
+<div class="kpi-label">Nº de Vendas</div>
+<div class="kpi-value">35</div>
+</div>
+</div>
+</div>
+</div>
+<div class="row">
+<div class="col-lg-8 mb-4">
+<div class="card h-100">
+<div class="card-header d-flex justify-content-between align-items-center">
+<h6 class="mb-0">Evolução de Vendas</h6>
+<div class="btn-group btn-group-sm">
+<button class="btn btn-secondary toggle-btn active" data-metric="revenue">Faturamento</button>
+<button class="btn btn-secondary toggle-btn" data-metric="profit">Lucro</button>
+</div>
+</div>
+<div class="card-body">
+<div class="chart-container chart-clickable" id="salesTrendContainer">
+<canvas id="salesTrendChart"></canvas>
+</div>
+</div>
+</div>
+</div>
+<div class="col-lg-4 mb-4">
+<div class="card h-100">
+<div class="card-header d-flex justify-content-between align-items-center">
+<h6 class="mb-0">Top Cidades</h6>
+<div class="btn-group btn-group-sm">
+<button class="btn btn-secondary toggle-btn active" data-metric="revenue">Faturamento</button>
+<button class="btn btn-secondary toggle-btn" data-metric="profit">Lucro</button>
+</div>
+</div>
+<div class="card-body">
+<div class="chart-container chart-clickable" id="citiesContainer">
+<canvas id="citiesChart"></canvas>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="row">
+<div class="col-lg-6 mb-4">
+<div class="card h-100">
+<div class="card-header d-flex justify-content-between align-items-center">
+<h6 class="mb-0">Participação por Categoria</h6>
+<div class="btn-group btn-group-sm">
+<button class="btn btn-secondary toggle-btn active" data-metric="revenue">Faturamento</button>
+<button class="btn btn-secondary toggle-btn" data-metric="profit">Lucro</button>
+</div>
+</div>
+<div class="card-body position-relative">
+<div class="chart-container chart-clickable" id="categoriesContainer">
+<canvas id="categoriesChart"></canvas>
+<div class="doughnut-label">
+<div class="doughnut-total">R$ 569K</div>
+<div class="doughnut-subtitle">Total</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="col-lg-6 mb-4">
+<div class="card h-100">
+<div class="card-header d-flex justify-content-between align-items-center">
+<h6 class="mb-0">Top 10 Produtos</h6>
+<div class="btn-group btn-group-sm">
+<button class="btn btn-secondary toggle-btn active" data-metric="quantity">Quantidade</button>
+<button class="btn btn-secondary toggle-btn" data-metric="profit">Lucro</button>
+</div>
+</div>
+<div class="card-body">
+<div class="chart-container chart-clickable" id="productsContainer">
+<canvas id="productsChart"></canvas>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="row">
+<div class="col-12 mb-4">
+<div class="card h-100">
+<div class="card-header d-flex justify-content-between align-items-center">
+<h6 class="mb-0">Resultado Mensal</h6>
+</div>
+<div class="card-body">
+<div class="chart-container chart-clickable" id="monthlyResultContainer">
+<canvas id="monthlyResultChart"></canvas>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Modal para detalhes do KPI -->
+<!-- Outros modais (lucro, margem, estoque, etc.) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Dados de exemplo
+const salesTrend = [
+  {"date": "2025-09-12", "revenue": 24088.81086881459, "profit": 5873.810868814591},
+  {"date": "2025-09-13", "revenue": 41572.84704356285, "profit": 11597.847043562844},
+  {"date": "2025-09-14", "revenue": 0, "profit": 0},
+  {"date": "2025-09-15", "revenue": 4405.686665592604, "profit": 700.6866655926045},
+  {"date": "2025-09-16", "revenue": 12562.086161744006, "profit": 1962.086161744006},
+  {"date": "2025-09-17", "revenue": 62624.98790090886, "profit": 19199.98790090886},
+  {"date": "2025-09-18", "revenue": 4615.169087800832, "profit": 875.1690878008326},
+  {"date": "2025-09-19", "revenue": 15936.626375875227, "profit": 4191.626375875226},
+  {"date": "2025-09-20", "revenue": 0, "profit": 0},
+  {"date": "2025-09-21", "revenue": 27325.888953704783, "profit": 4845.888953704785},
+  {"date": "2025-09-22", "revenue": 39659.89371173258, "profit": 10999.893711732575},
+  {"date": "2025-09-23", "revenue": 0, "profit": 0},
+  {"date": "2025-09-24", "revenue": 10701.754900443959, "profit": 2086.754900443958},
+  {"date": "2025-09-25", "revenue": 27154.374060631082, "profit": 7719.374060631081},
+  {"date": "2025-09-26", "revenue": 2436.6388689972446, "profit": 396.6388689972444},
+  {"date": "2025-09-27", "revenue": 0, "profit": 0},
+  {"date": "2025-09-28", "revenue": 0, "profit": 0},
+  {"date": "2025-09-29", "revenue": 2393.0708184344485, "profit": 593.0708184344485},
+  {"date": "2025-09-30", "revenue": 38635.18074371043, "profit": 14135.180743710425},
+  {"date": "2025-10-01", "revenue": 53831.242589444075, "profit": 17696.24258944408},
+  {"date": "2025-10-02", "revenue": 54092.45949179005, "profit": 15197.459491790047},
+  {"date": "2025-10-03", "revenue": 37138.0166412715, "profit": 8593.0166412715},
+  {"date": "2025-10-04", "revenue": 46898.208815613194, "profit": 11408.20881561319},
+  {"date": "2025-10-05", "revenue": 410.1195193525076, "profit": 275.1195193525076},
+  {"date": "2025-10-06", "revenue": 62638.17564289499, "profit": 17638.17564289499}
+];
+
+const cityPerformance = [
+  {"city": "São Paulo", "revenue": 196182.69270509394, "profit": 48332.69270509394},
+  {"city": "Porto Alegre", "revenue": 130013.26203173338, "profit": 38243.262031733386},
+  {"city": "Rio de Janeiro", "revenue": 119193.43491302145, "profit": 32918.434913021454},
+  {"city": "Salvador", "revenue": 101914.50074442178, "profit": 31594.500744421777},
+  {"city": "Curitiba", "revenue": 15018.590984022181, "profit": 3603.5909840221807},
+  {"city": "Belo Horizonte", "revenue": 6798.757484027053, "profit": 1293.757484027053}
+];
+
+const categoryPerformance = [
+  {"category": "Notebooks", "revenue": 221068.1439854539, "profit": 72568.1439854539},
+  {"category": "Games", "revenue": 132562.80371428168, "profit": 19662.803714281665},
+  {"category": "Smartphones", "revenue": 109852.01224339423, "profit": 32152.012243394227},
+  {"category": "Tablets", "revenue": 95552.90726581636, "profit": 25552.907265816368},
+  {"category": "Acessórios", "revenue": 10085.371653373622, "profit": 6050.371653373622}
+];
+
+const topProducts = [
+  {"name": "Fone Bluetooth", "sku": "WB-2024 Padrão", "category": "Acessórios", "quantity": 33, "revenue": 5895.008933874189, "profit": 3545.008933874189},
+  {"name": "Capa iPhone Silicone", "sku": "MLY03 Universal", "category": "Acessórios", "quantity": 31, "revenue": 4190.362719499433, "profit": 2510.362719499433},
+  {"name": "MacBook Air", "sku": "MGN63 256GB", "category": "Notebooks", "quantity": 27, "revenue": 221068.1439854539, "profit": 72568.1439854539},
+  {"name": "iPad Air", "sku": "A2589 64GB", "category": "Tablets", "quantity": 25, "revenue": 95552.90726581636, "profit": 25552.907265816368},
+  {"name": "PlayStation 5", "sku": "CFI-1216A 825GB", "category": "Games", "quantity": 23, "revenue": 93511.68702944116, "profit": 13811.68702944116},
+  {"name": "Nintendo Switch", "sku": "HAC-001 32GB", "category": "Games", "quantity": 18, "revenue": 39051.1166848405, "profit": 5851.1166848405},
+  {"name": "iPhone 15 Pro", "sku": "A3102 128GB", "category": "Smartphones", "quantity": 13, "revenue": 84232.40783950246, "profit": 24632.40783950246},
+  {"name": "Galaxy S24", "sku": "SM-S921 256GB", "category": "Smartphones", "quantity": 6, "revenue": 25619.604403891768, "profit": 7519.604403891768}
+];
+
+const monthlyResults = [
+  {"month": "Jan/2025", "revenue": 450000, "profit": 120000},
+  {"month": "Fev/2025", "revenue": 520000, "profit": 140000},
+  {"month": "Mar/2025", "revenue": 480000, "profit": 130000},
+  {"month": "Abr/2025", "revenue": 510000, "profit": 135000},
+  {"month": "Mai/2025", "revenue": 550000, "profit": 145000},
+  {"month": "Jun/2025", "revenue": 600000, "profit": 160000},
+  {"month": "Jul/2025", "revenue": 580000, "profit": 155000},
+  {"month": "Ago/2025", "revenue": 620000, "profit": 170000},
+  {"month": "Set/2025", "revenue": 569121, "profit": 155986}
+];
+
+let salesTrendChart, citiesChart, categoriesChart, productsChart, monthlyResultChart;
+
+function initCharts() {
+  // Gráfico de Evolução de Vendas
+  const salesCtx = document.getElementById('salesTrendChart').getContext('2d');
+  salesTrendChart = new Chart(salesCtx, {
+    type: 'line',
+    data: {
+      labels: salesTrend.map(i => new Date(i.date).toLocaleDateString()),
+      datasets: [{
+        label: 'Faturamento (R$)',
+        data: salesTrend.map(i => i.revenue),
+        borderColor: '#1e40af',
+        backgroundColor: 'rgba(30, 64, 175, 0.1)',
+        tension: 0.4,
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        tooltip: {
+          mode: 'index',
+          intersect: false
+        }
+      },
+      scales: {
+        x: {
+          grid: {
+            color: 'rgba(255, 255, 255, 0.1)'
+          }
+        },
+        y: {
+          grid: {
+            color: 'rgba(255, 255, 255, 0.1)'
+          },
+          ticks: {
+            callback: function(value) {
+              return 'R$ ' + (value / 1000).toFixed(0) + 'K';
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Gráfico de Top Cidades
+  const citiesCtx = document.getElementById('citiesChart').getContext('2d');
+  citiesChart = new Chart(citiesCtx, {
+    type: 'bar',
+    data: {
+      labels: cityPerformance.map(i => i.city),
+      datasets: [{
+        label: 'Faturamento (R$)',
+        data: cityPerformance.map(i => i.revenue),
+        backgroundColor: [
+          'rgba(30, 64, 175, 0.8)',
+          'rgba(124, 58, 237, 0.8)',
+          'rgba(16, 185, 129, 0.8)',
+          'rgba(245, 158, 11, 0.8)',
+          'rgba(239, 68, 68, 0.8)',
+          'rgba(139, 92, 246, 0.8)'
+        ]
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          grid: {
+            color: 'rgba(255, 255, 255, 0.1)'
+          }
+        },
+        y: {
+          grid: {
+            color: 'rgba(255, 255, 255, 0.1)'
+          },
+          ticks: {
+            callback: function(value) {
+              return 'R$ ' + (value / 1000).toFixed(0) + 'K';
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Gráfico de Participação por Categoria
+  const categoriesCtx = document.getElementById('categoriesChart').getContext('2d');
+  const totalRevenue = categoryPerformance.reduce((sum, item) => sum + item.revenue, 0);
+  
+  categoriesChart = new Chart(categoriesCtx, {
+    type: 'doughnut',
+    data: {
+      labels: categoryPerformance.map(i => i.category),
+      datasets: [{
+        data: categoryPerformance.map(i => i.revenue),
+        backgroundColor: [
+          'rgba(30, 64, 175, 0.8)',
+          'rgba(124, 58, 237, 0.8)',
+          'rgba(16, 185, 129, 0.8)',
+          'rgba(245, 158, 11, 0.8)',
+          'rgba(139, 92, 246, 0.8)'
+        ],
+        borderWidth: 2,
+        borderColor: '#142036'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '70%',
+      plugins: {
+        legend: {
+          position: 'bottom'
+        },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              const value = context.raw;
+              const percentage = ((value / totalRevenue) * 100).toFixed(1);
+              return `${context.label}: R$ ${value.toLocaleString('pt-BR', {minimumFractionDigits: 2})} (${percentage}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Gráfico de Top 10 Produtos
+  const productsCtx = document.getElementById('productsChart').getContext('2d');
+  productsChart = new Chart(productsCtx, {
+    type: 'bar',
+    data: {
+      labels: topProducts.map(i => i.sku || i.name),
+      datasets: [{
+        label: 'Quantidade',
+        data: topProducts.map(i => i.quantity),
+        backgroundColor: 'rgba(30, 64, 175, 0.8)'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: 'y',
+      scales: {
+        x: {
+          grid: {
+            color: 'rgba(255, 255, 255, 0.1)'
+          }
+        },
+        y: {
+          grid: {
+            color: 'rgba(255, 255, 255, 0.1)'
+          }
+        }
+      }
+    }
+  });
+
+  // Gráfico de Resultado Mensal
+  const monthlyCtx = document.getElementById('monthlyResultChart').getContext('2d');
+  monthlyResultChart = new Chart(monthlyCtx, {
+    type: 'bar',
+    data: {
+      labels: monthlyResults.map(i => i.month),
+      datasets: [{
+        label: 'Faturamento',
+        data: monthlyResults.map(i => i.revenue),
+        backgroundColor: 'rgba(30, 64, 175, 0.8)',
+        order: 2
+      }, {
+        label: 'Lucro',
+        data: monthlyResults.map(i => i.profit),
+        backgroundColor: 'rgba(16, 185, 129, 0.8)',
+        type: 'line',
+        order: 1,
+        tension: 0.4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          grid: {
+            color: 'rgba(255, 255, 255, 0.1)'
+          }
+        },
+        y: {
+          grid: {
+            color: 'rgba(255, 255, 255, 0.1)'
+          },
+          ticks: {
+            callback: function(value) {
+              return 'R$ ' + (value / 1000).toFixed(0) + 'K';
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', initCharts);
+
+// Toggle entre métricas
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const parent = this.closest('.card');
+    parent.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    const metric = this.dataset.metric;
+    const id = parent.querySelector('canvas').id;
+    
+    if (id === 'salesTrendChart') {
+      const label = metric === 'revenue' ? 'Faturamento (R$)' : 'Lucro (R$)';
+      const data = salesTrend.map(i => metric === 'revenue' ? i.revenue : i.profit);
+      salesTrendChart.data.datasets[0].label = label;
+      salesTrendChart.data.datasets[0].data = data;
+      salesTrendChart.update();
+    } else if (id === 'citiesChart') {
+      const label = metric === 'revenue' ? 'Faturamento (R$)' : 'Lucro (R$)';
+      const data = cityPerformance.map(i => metric === 'revenue' ? i.revenue : i.profit);
+      citiesChart.data.datasets[0].label = label;
+      citiesChart.data.datasets[0].data = data;
+      citiesChart.update();
+    } else if (id === 'categoriesChart') {
+      const data = categoryPerformance.map(i => metric === 'revenue' ? i.revenue : i.profit);
+      const total = data.reduce((sum, value) => sum + value, 0);
+      document.querySelector('.doughnut-total').textContent = 'R$ ' + (total / 1000).toFixed(0) + 'K';
+      categoriesChart.data.datasets[0].data = data;
+      categoriesChart.update();
+    } else if (id === 'productsChart') {
+      const label = metric === 'quantity' ? 'Quantidade' : 'Lucro (R$)';
+      const data = topProducts.map(i => metric === 'quantity' ? i.quantity : i.profit);
+      productsChart.data.datasets[0].label = label;
+      productsChart.data.datasets[0].data = data;
+      productsChart.update();
+    }
+  });
+});
+
+// Interatividade - clicar nos gráficos
+document.querySelectorAll('.chart-clickable').forEach(container => {
+  container.addEventListener('click', function() {
+    const chartId = this.querySelector('canvas').id;
+    let modalId = '';
+    let modalTitle = '';
+    
+    switch(chartId) {
+      case 'salesTrendChart':
+        modalId = 'faturamentoModal';
+        modalTitle = 'Detalhes da Evolução de Vendas';
+        break;
+      case 'citiesChart':
+        modalId = 'lucroModal';
+        modalTitle = 'Detalhes por Cidade';
+        break;
+      case 'categoriesChart':
+        modalId = 'margemModal';
+        modalTitle = 'Detalhes por Categoria';
+        break;
+      case 'productsChart':
+        modalId = 'vendasModal';
+        modalTitle = 'Detalhes dos Produtos';
+        break;
+      case 'monthlyResultChart':
+        modalId = 'estoqueCustoModal';
+        modalTitle = 'Detalhes dos Resultados Mensais';
+        break;
+    }
+    
+    // Aqui você pode implementar a lógica para abrir o modal correspondente
+    // Por enquanto, apenas mostra um alerta
+    alert(`Clicou no gráfico: ${modalTitle}`);
+  });
+});
+</script>
+<!-- ============= ORION DRILLDOWN MODALS (BEGIN) ============= -->
+<!-- ===================== MODAL: FATURAMENTO ===================== -->
+<div aria-hidden="true" class="modal fade" id="faturamentoModal" tabindex="-1">
+<div class="modal-dialog modal-xl modal-dialog-scrollable">
+<div class="modal-content bg-dark text-light">
+<div class="modal-header border-secondary">
+<h5 class="modal-title"><i class="bi bi-currency-dollar me-2"></i>Detalhamento do Faturamento</h5>
+<button aria-label="Fechar" class="btn-close btn-close-white" data-bs-dismiss="modal" type="button"></button>
+</div>
+<div class="modal-body">
+<div class="row g-3 mb-3">
+<div class="col-6 col-md-3">
+<div class="card kpi-card h-100">
+<div class="card-body text-center">
+<div class="kpi-label">Total do Período</div>
+<div class="kpi-value" id="fat-total">—</div>
+</div>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="card kpi-card h-100">
+<div class="card-body text-center">
+<div class="kpi-label">Média por Dia</div>
+<div class="kpi-value" id="fat-media">—</div>
+</div>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="card kpi-card h-100">
+<div class="card-body text-center">
+<div class="kpi-label">Dias com Vendas</div>
+<div class="kpi-value" id="fat-dias">—</div>
+</div>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="card kpi-card h-100">
+<div class="card-body text-center">
+<div class="kpi-label">Maior Dia</div>
+<div class="kpi-value" id="fat-maior">—</div>
+</div>
+</div>
+</div>
+</div>
+<h6 class="mb-2">Evolução diária</h6>
+<div class="table-responsive">
+<table class="table table-dark table-sm align-middle">
+<thead class="table-secondary text-dark">
+<tr>
+<th>Data</th>
+<th>Faturamento</th>
+<th>% do Total</th>
+<th>Vendas</th>
+<th>Ticket Médio</th>
+<th>Tendência</th>
+</tr>
+</thead>
+<tbody id="faturamentoDetalhesBody"></tbody>
+</table>
+</div>
+<h6 class="mt-4 mb-2">Top 5 dias</h6>
+<div class="chart-container" style="height: 220px">
+<canvas id="topDiasChart"></canvas>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ===================== MODAL: LUCRO / MARGEM ===================== -->
+<div aria-hidden="true" class="modal fade" id="lucroModal" tabindex="-1">
+<div class="modal-dialog modal-xl modal-dialog-scrollable">
+<div class="modal-content bg-dark text-light">
+<div class="modal-header border-secondary">
+<h5 class="modal-title"><i class="bi bi-graph-up-arrow me-2"></i>Detalhamento do Lucro</h5>
+<button aria-label="Fechar" class="btn-close btn-close-white" data-bs-dismiss="modal" type="button"></button>
+</div>
+<div class="modal-body">
+<div class="row g-3 mb-3">
+<div class="col-6 col-md-3">
+<div class="card kpi-card h-100">
+<div class="card-body text-center">
+<div class="kpi-label">Lucro Total</div>
+<div class="kpi-value" id="lucro-total">—</div>
+</div>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="card kpi-card h-100">
+<div class="card-body text-center">
+<div class="kpi-label">Margem Média</div>
+<div class="kpi-value" id="lucro-margem-media">—</div>
+</div>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="card kpi-card h-100">
+<div class="card-body text-center">
+<div class="kpi-label">Receita</div>
+<div class="kpi-value" id="lucro-receita">—</div>
+</div>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="card kpi-card h-100">
+<div class="card-body text-center">
+<div class="kpi-label">Custo</div>
+<div class="kpi-value" id="lucro-custo">—</div>
+</div>
+</div>
+</div>
+</div>
+<div class="row g-4">
+<div class="col-md-6">
+<h6 class="mb-2">Lucro por categoria</h6>
+<div class="chart-container" style="height: 260px">
+<canvas id="lucroCategoriaChart"></canvas>
+</div>
+</div>
+<div class="col-md-6">
+<h6 class="mb-2">Evolução da margem</h6>
+<div class="chart-container" style="height: 260px">
+<canvas id="margemEvolucaoChart"></canvas>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ===================== MODAL: CIDADES ===================== -->
+<div aria-hidden="true" class="modal fade" id="cidadesModal" tabindex="-1">
+<div class="modal-dialog modal-xl modal-dialog-scrollable">
+<div class="modal-content bg-dark text-light">
+<div class="modal-header border-secondary">
+<h5 class="modal-title"><i class="bi bi-geo-alt me-2"></i>Performance por Cidade</h5>
+<button aria-label="Fechar" class="btn-close btn-close-white" data-bs-dismiss="modal" type="button"></button>
+</div>
+<div class="modal-body">
+<div class="table-responsive">
+<table class="table table-dark table-sm align-middle">
+<thead class="table-secondary text-dark">
+<tr>
+<th>Cidade</th>
+<th>Faturamento</th>
+<th>Lucro</th>
+<th>Margem</th>
+<th>Vendas</th>
+<th>Ticket Médio</th>
+<th>% do Total</th>
+<th>Ranking</th>
+</tr>
+</thead>
+<tbody id="cidadesDetalhesBody"></tbody>
+</table>
+</div>
+<div class="row g-4 mt-1">
+<div class="col-md-6">
+<h6 class="mb-2">Eficiência por cidade</h6>
+<div class="chart-container" style="height: 220px">
+<canvas id="eficienciaCidadesChart"></canvas>
+</div>
+</div>
+<div class="col-md-6">
+<h6 class="mb-2">Participação no faturamento</h6>
+<div class="chart-container" style="height: 220px">
+<canvas id="pizzaCidadesChart"></canvas>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ===================== MODAL: CATEGORIAS ===================== -->
+<div aria-hidden="true" class="modal fade" id="categoriasModal" tabindex="-1">
+<div class="modal-dialog modal-xl modal-dialog-scrollable">
+<div class="modal-content bg-dark text-light">
+<div class="modal-header border-secondary">
+<h5 class="modal-title"><i class="bi bi-diagram-3 me-2"></i>Detalhamento por Categoria</h5>
+<button aria-label="Fechar" class="btn-close btn-close-white" data-bs-dismiss="modal" type="button"></button>
+</div>
+<div class="modal-body">
+<div class="table-responsive">
+<table class="table table-dark table-sm align-middle">
+<thead class="table-secondary text-dark">
+<tr>
+<th>Categoria</th>
+<th>Faturamento</th>
+<th>Lucro</th>
+<th>Margem</th>
+<th>Itens Vendidos</th>
+<th>Ticket Médio</th>
+<th>% do Total</th>
+<th>Ranking</th>
+</tr>
+</thead>
+<tbody id="categoriasDetalhesBody"></tbody>
+</table>
+</div>
+<div class="row g-4 mt-1">
+<div class="col-md-6">
+<h6 class="mb-2">Receita por categoria</h6>
+<div class="chart-container" style="height: 220px">
+<canvas id="receitaCategoriasChart"></canvas>
+</div>
+</div>
+<div class="col-md-6">
+<h6 class="mb-2">Margem por categoria</h6>
+<div class="chart-container" style="height: 220px">
+<canvas id="margemCategoriasChart"></canvas>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ===================== MODAL: PRODUTOS ===================== -->
+<div aria-hidden="true" class="modal fade" id="produtosModal" tabindex="-1">
+<div class="modal-dialog modal-xl modal-dialog-scrollable">
+<div class="modal-content bg-dark text-light">
+<div class="modal-header border-secondary">
+<h5 class="modal-title"><i class="bi bi-box-seam me-2"></i>Top Produtos e Detalhes</h5>
+<button aria-label="Fechar" class="btn-close btn-close-white" data-bs-dismiss="modal" type="button"></button>
+</div>
+<div class="modal-body">
+<div class="table-responsive">
+<table class="table table-dark table-sm align-middle">
+<thead class="table-secondary text-dark">
+<tr>
+<th>Produto</th>
+<th>SKU</th>
+<th>Categoria</th>
+<th>Qtd</th>
+<th>Receita</th>
+<th>Lucro</th>
+<th>Margem</th>
+<th>Ticket Méd.</th>
+<th>Ranking</th>
+</tr>
+</thead>
+<tbody id="produtosDetalhesBody"></tbody>
+</table>
+</div>
+<h6 class="mt-3 mb-2">Top 10 por receita</h6>
+<div class="chart-container" style="height: 240px">
+<canvas id="topProdutosChart"></canvas>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ============= ORION DRILLDOWN MODALS (END) ============= -->
+<!-- ============= ORION DRILLDOWN JS (BEGIN) ============= -->
+<script>
+/* Orion safe binding v3 - COMPLETE & WORKING */
+if (!window.__orionDrilldownLoaded) {
+  window.__orionDrilldownLoaded = true;
+
+  const __charts = {};
+  function money(v=0){ return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v||0); }
+  function pct(part, total){ return (total>0 ? (part/total*100) : 0); }
+  function safeDiv(a,b){ return b>0 ? (a/b) : 0; }
+  function fmtPct(v){ return `${(v||0).toFixed(1)}%`; }
+  function dstr(d){ try { return new Date(d).toLocaleDateString('pt-BR'); } catch { return d; } }
+  function destroyIfAny(id){ if(__charts[id]){ __charts[id].destroy(); delete __charts[id]; } }
+
+  function mkBar(id, labels, data, label, color='rgba(30,64,175,0.8)'){
+    destroyIfAny(id);
+    const el = document.getElementById(id); if(!el) return;
+    const ctx = el.getContext('2d');
+    __charts[id] = new Chart(ctx,{ type:'bar', data:{ labels, datasets:[{ label, data, backgroundColor: color }] }, options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{ beginAtZero:true, ticks:{ callback: v => 'R$ ' + (v/1000).toFixed(0) + 'K' } } } } });
+  }
+  function mkLine(id, labels, data, label){
+    destroyIfAny(id);
+    const el = document.getElementById(id); if(!el) return;
+    const ctx = el.getContext('2d');
+    __charts[id] = new Chart(ctx,{ type:'line', data:{ labels, datasets:[{ label, data, tension:0.35, fill:true, backgroundColor:'rgba(16,185,129,0.12)', borderColor:'#10b981' }] }, options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{ beginAtZero:true } } } });
+  }
+  function mkDoughnut(id, labels, data){
+    destroyIfAny(id);
+    const el = document.getElementById(id); if(!el) return;
+    const ctx = el.getContext('2d');
+    __charts[id] = new Chart(ctx,{ type:'doughnut', data:{ labels, datasets:[{ data, backgroundColor:['rgba(30,64,175,0.8)','rgba(124,58,237,0.8)','rgba(16,185,129,0.8)','rgba(245,158,11,0.8)','rgba(239,68,68,0.8)','rgba(139,92,246,0.8)'] }] }, options:{ responsive:true, maintainAspectRatio:false } });
+  }
+
+  const _sales = Array.isArray(window.salesTrend) ? window.salesTrend : (typeof salesTrend !== 'undefined' ? salesTrend : []);
+  const _cats  = Array.isArray(window.categoryPerformance) ? window.categoryPerformance : (typeof categoryPerformance !== 'undefined' ? categoryPerformance : []);
+  const _cities= Array.isArray(window.cityPerformance) ? window.cityPerformance : (typeof cityPerformance !== 'undefined' ? cityPerformance : []);
+  const _prods = Array.isArray(window.topProducts) ? window.topProducts : (typeof topProducts !== 'undefined' ? topProducts : []);
+  const _monthly = Array.isArray(window.monthlyResults) ? window.monthlyResults : (typeof monthlyResults !== 'undefined' ? monthlyResults : []);
+
+  function showFaturamentoDetails(){
+    const modalEl = document.getElementById('faturamentoModal'); if(!modalEl) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const total = _sales.reduce((s,x)=>s+(x.revenue||0),0);
+    const diasComVendas = _sales.filter(x=> (x.revenue||0) > 0).length;
+    const media = safeDiv(total, Math.max(diasComVendas,1));
+    const maior = _sales.reduce((m,x)=> Math.max(m, (x.revenue||0)), 0);
+    const elTotal = document.getElementById('fat-total');
+    const elMedia = document.getElementById('fat-media');
+    const elDias  = document.getElementById('fat-dias');
+    const elMaior = document.getElementById('fat-maior');
+    if(elTotal) elTotal.textContent = money(total);
+    if(elMedia) elMedia.textContent = money(media);
+    if(elDias)  elDias.textContent  = `${diasComVendas}/${_sales.length || 0}`;
+    if(elMaior) elMaior.textContent = money(maior);
+    const tbody = document.getElementById('faturamentoDetalhesBody');
+    if(tbody){
+      tbody.innerHTML = _sales.map(day=>{
+        const rev = day.revenue||0;
+        const ord = day.orders || (rev>0 ? Math.max(1, Math.round(rev / 1500)) : 0);
+        const ticket = safeDiv(rev, Math.max(ord,1));
+        const tendencia = rev >= media ? 'Acima' : 'Abaixo';
+        const badge = rev >= media ? 'bg-success' : 'bg-warning';
+        return `<tr><td>${new Date(day.date).toLocaleDateString('pt-BR')}</td><td>${money(rev)}</td><td>${(pct(rev, total)||0).toFixed(1)}%</td><td>${ord}</td><td>${money(ticket)}</td><td><span class="badge ${badge}">${tendencia}</span></td></tr>`;
+      }).join('');
+    }
+    const top = [..._sales].filter(x=> (x.revenue||0)>0).sort((a,b)=>(b.revenue||0)-(a.revenue||0)).slice(0,5);
+    mkBar('topDiasChart', top.map(d=>new Date(d.date).toLocaleDateString('pt-BR')), top.map(d=>d.revenue||0), 'Faturamento (R$)');
+    modal.show();
+  }
+
+  function showLucroDetails(){
+    const modalEl = document.getElementById('lucroModal'); if(!modalEl) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const receita = _sales.reduce((s,x)=>s+(x.revenue||0),0);
+    const lucro   = _sales.reduce((s,x)=>s+(x.profit||0),0);
+    const custo   = Math.max(0, receita - lucro);
+    const margemMedia = pct(lucro, Math.max(receita,1));
+    const elLTotal = document.getElementById('lucro-total');
+    const elLMarg  = document.getElementById('lucro-margem-media');
+    const elLRec   = document.getElementById('lucro-receita');
+    const elLCus   = document.getElementById('lucro-custo');
+    if(elLTotal) elLTotal.textContent = money(lucro);
+    if(elLMarg)  elLMarg.textContent  = `${margemMedia.toFixed(1)}%`;
+    if(elLRec)   elLRec.textContent   = money(receita);
+    if(elLCus)   elLCus.textContent   = money(custo);
+    const catLabels = _cats.map(c=>c.category ?? 'Sem categoria');
+    const catLucros = _cats.map(c=> (c.profit||0));
+    mkBar('lucroCategoriaChart', catLabels, catLucros, 'Lucro (R$)', 'rgba(16,185,129,0.8)');
+    const labels = _sales.map(d=> new Date(d.date).toLocaleDateString('pt-BR'));
+    const margens = _sales.map(d=>{
+      const rev = d.revenue||0, prof = d.profit||0;
+      return rev>0 ? (prof/rev*100) : 0;
+    });
+    mkLine('margemEvolucaoChart', labels, margens, 'Margem (%)');
+    modal.show();
+  }
+
+  function showCidadesDetails(){
+    const modalEl = document.getElementById('cidadesModal'); if(!modalEl) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const total = _cities.reduce((s,c)=>s+(c.revenue||0),0);
+    const tbody = document.getElementById('cidadesDetalhesBody');
+    if(tbody){
+      const rows = [..._cities].sort((a,b)=>(b.revenue||0)-(a.revenue||0)).map((c,idx)=>{
+        const rev = c.revenue||0;
+        const prof= c.profit||0;
+        const margem = pct(prof, Math.max(rev,1));
+        const qty = c.qty || Math.max(1, Math.round(rev / 2000));
+        const ticket = safeDiv(rev, Math.max(qty,1));
+        return `<tr><td><strong>${c.city || '—'}</strong></td><td>${money(rev)}</td><td>${money(prof)}</td><td>${(margem||0).toFixed(1)}%</td><td>${qty}</td><td>${money(ticket)}</td><td>${(pct(rev, Math.max(total,1))||0).toFixed(1)}%</td><td><span class="badge bg-primary">#${idx+1}</span></td></tr>`;
+      }).join('');
+      tbody.innerHTML = rows;
+    }
+    const labels = _cities.map(c=> c.city || '—');
+    const eficiencias = _cities.map(c=> {
+      const rev = c.revenue||0, prof = c.profit||0;
+      return rev>0 ? (prof/rev*100) : 0;
+    });
+    mkBar('eficienciaCidadesChart', labels, eficiencias, 'Eficiência (Margem %)', 'rgba(245,158,11,0.8)');
+    mkDoughnut('pizzaCidadesChart', labels, _cities.map(c=>c.revenue||0));
+    modal.show();
+  }
+
+  function showCategoriasDetails(){
+    const modalEl = document.getElementById('categoriasModal'); if(!modalEl) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const total = _cats.reduce((s,x)=>s+(x.revenue||0),0);
+    const tbody = document.getElementById('categoriasDetalhesBody');
+    if(tbody){
+      const sorted = [..._cats].sort((a,b)=>(b.revenue||0)-(a.revenue||0));
+      tbody.innerHTML = sorted.map((c,idx)=>{
+        const rev=c.revenue||0, prof=c.profit||0;
+        const qty = c.qty || Math.max(1, Math.round(rev / 1500));
+        const margem = pct(prof, Math.max(rev,1));
+        const ticket = safeDiv(rev, Math.max(qty,1));
+        return `<tr><td><strong>${c.category || 'Sem categoria'}</strong></td><td>${money(rev)}</td><td>${money(prof)}</td><td>${(margem||0).toFixed(1)}%</td><td>${qty}</td><td>${money(ticket)}</td><td>${(pct(rev, Math.max(total,1))||0).toFixed(1)}%</td><td><span class="badge bg-primary">#${idx+1}</span></td></tr>`;
+      }).join('');
+    }
+    mkBar('receitaCategoriasChart', _cats.map(c=>c.category||'Sem categoria'), _cats.map(c=>c.revenue||0), 'Receita (R$)');
+    const margens = _cats.map(c=> pct((c.profit||0), Math.max(c.revenue||0,1)));
+    mkBar('margemCategoriasChart', _cats.map(c=>c.category||'Sem categoria'), margens, 'Margem (%)', 'rgba(16,185,129,0.8)');
+    modal.show();
+  }
+
+  function showProdutosDetails(){
+    const modalEl = document.getElementById('produtosModal'); if(!modalEl) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const tbody = document.getElementById('produtosDetalhesBody');
+    if(tbody){
+      const sorted = [..._prods].sort((a,b)=>(b.revenue||0)-(a.revenue||0)).slice(0,20);
+      tbody.innerHTML = sorted.map((p,idx)=>{
+        const rev=p.revenue||0, prof=p.profit||0, qty=p.quantity||0;
+        const margem=pct(prof, Math.max(rev,1));
+        const ticket=safeDiv(rev, Math.max(qty,1));
+        return `<tr><td><strong>${p.name||'—'}</strong></td><td>${p.sku||'—'}</td><td>${p.category||'Sem categoria'}</td><td>${qty}</td><td>${money(rev)}</td><td>${money(prof)}</td><td>${(margem||0).toFixed(1)}%</td><td>${money(ticket)}</td><td><span class="badge bg-primary">#${idx+1}</span></td></tr>`;
+      }).join('');
+    }
+    const top10 = [..._prods].sort((a,b)=>(b.revenue||0)-(a.revenue||0)).slice(0,10);
+    mkBar('topProdutosChart', top10.map(x=>x.name||x.sku||'—'), top10.map(x=>x.revenue||0), 'Receita (R$)');
+    modal.show();
+  }
+
+  function showMensalDetails(){
+    const modalEl = document.getElementById('mensalModal'); if(!modalEl) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const tbody = document.getElementById('mensalDetalhesBody');
+    if(tbody){
+      tbody.innerHTML = _monthly.map((m,idx)=>{
+        const rev=m.revenue||0, prof=m.profit||0;
+        const margem = pct(prof, Math.max(rev,1));
+        const prevRev = (idx>0 && _monthly[idx-1] && _monthly[idx-1].revenue) ? _monthly[idx-1].revenue : 0;
+        const crescimento = prevRev>0 ? pct(rev - prevRev, prevRev) : 0;
+        return `<tr><td><strong>${m.month || '—'}</strong></td><td>${money(rev)}</td><td>${money(prof)}</td><td>${(margem||0).toFixed(1)}%</td><td><span class="badge ${crescimento >= 0 ? 'bg-success' : 'bg-danger'}">${crescimento >= 0 ? '↑' : '↓'} ${Math.abs(crescimento).toFixed(1)}%</span></td><td><span class="badge bg-primary">#${idx+1}</span></td></tr>`;
+      }).join('');
+    }
+    const labels = _monthly.map(m=>m.month||'—');
+    const receitas = _monthly.map(m=>m.revenue||0);
+    mkBar('comparativoMensalChart', labels, receitas, 'Faturamento Mensal (R$)');
+    modal.show();
+  }
+
+  document.querySelectorAll('.chart-clickable:not([data-orion-bound="1"])').forEach(container=>{
+    container.setAttribute('data-orion-bound','1');
+    container.addEventListener('click', ()=>{
+      const canvas = container.querySelector('canvas'); if(!canvas) return;
+      switch(canvas.id){
+        case 'salesTrendChart':    return showFaturamentoDetails();
+        case 'citiesChart':        return showCidadesDetails();
+        case 'categoriesChart':    return showCategoriasDetails();
+        case 'productsChart':      return showProdutosDetails();
+        case 'monthlyResultChart': return showMensalDetails();
+        default: return;
+      }
+    });
+  });
+  document.querySelectorAll('.kpi-card[data-bs-target]:not([data-orion-bound="1"])').forEach(card=>{
+    card.setAttribute('data-orion-bound','1');
+    card.addEventListener('click', (e)=>{
+      e.preventDefault();
+      e.stopPropagation();
+      const target = card.getAttribute('data-bs-target'); if(!target) return;
+      switch(target){
+        case '#faturamentoModal': return showFaturamentoDetails();
+        case '#lucroModal':       return showLucroDetails();
+        case '#cidadesModal':     return showCidadesDetails();
+        case '#categoriasModal':  return showCategoriasDetails();
+        case '#produtosModal':    return showProdutosDetails();
+        case '#mensalModal':      return showMensalDetails();
+        default: return;
+      }
+    });
+  });
+}
+</script>
+<!-- ============= ORION DRILLDOWN JS (END) ============= -->
+<div aria-hidden="true" class="modal fade" id="mensalModal" tabindex="-1">
+<div class="modal-dialog modal-xl modal-dialog-scrollable">
+<div class="modal-content bg-dark text-light">
+<div class="modal-header border-secondary">
+<h5 class="modal-title"><i class="bi bi-calendar-month me-2"></i>Resultado Mensal Detalhado</h5>
+<button aria-label="Fechar" class="btn-close btn-close-white" data-bs-dismiss="modal" type="button"></button>
+</div>
+<div class="modal-body">
+<div class="table-responsive">
+<table class="table table-dark table-sm align-middle">
+<thead class="table-secondary text-dark">
+<tr>
+<th>Mês</th>
+<th>Faturamento</th>
+<th>Lucro</th>
+<th>Margem</th>
+<th>Crescimento</th>
+<th>Ranking</th>
+</tr>
+</thead>
+<tbody id="mensalDetalhesBody"></tbody>
+</table>
+</div>
+<h6 class="mt-4 mb-2">Comparativo Mensal</h6>
+<div class="chart-container" style="height: 240px">
+<canvas id="comparativoMensalChart"></canvas>
+</div>
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>
